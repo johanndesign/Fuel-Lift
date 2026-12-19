@@ -1,0 +1,13 @@
+{
+  "name": "fuel-lift",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fuel & Lift: web app plus the Capacitor setup that GitHub Actions uses to build the Android APK.",
+  "dependencies": {
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/core": "^8.7.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1"
+  }
+}

@@ -7,8 +7,8 @@ It is plain HTML, CSS and JavaScript: no build step, no server, no account. Ever
 
 1. Sign in at [github.com](https://github.com) and click **New repository**. Name it, for example, `fuel-lift`. Choose **Public** (Pages on a free account needs a public repo). Click **Create repository**.
 2. On the new repo's page, click **uploading an existing file**.
-3. Unzip `fuel-lift.zip` on your computer. Open the `fuel-lift` folder and drag **everything inside it** (`index.html`, `sw.js`, `manifest.webmanifest`, `.nojekyll`, and the `css`, `js` and `icons` folders) into the upload box. Upload the files themselves, not the zip.
-   - On a Mac, press Cmd + Shift + . in Finder to see the hidden `.nojekyll` file. If you miss it, the app still works.
+3. Unzip `fuel-lift.zip` on your computer. Open the `fuel-lift` folder and drag **everything inside it** into the upload box: the files plus the `css`, `js`, `icons`, `android-assets` and `.github` folders. Upload the files themselves, not the zip.
+   - `.github`, `.nojekyll` and `.gitignore` are hidden files. On a Mac, press Cmd + Shift + . in Finder to show them; on Windows, turn on View → Show → Hidden items. The website works without them, but the Android build needs `.github` (see below).
 4. Click **Commit changes**.
 5. Go to **Settings → Pages**. Under **Build and deployment**, set **Source** to **Deploy from a branch**, pick the **main** branch and the **/ (root)** folder, then click **Save**.
 6. Wait a minute or two and refresh the Pages settings. Your link appears at the top, like `https://YOUR-USERNAME.github.io/fuel-lift/`.
@@ -23,6 +23,22 @@ Open that link on your phone.
 It opens full screen like an app and works offline after the first visit.
 
 **To try every screen right away:** go to **Progress → Data → Load sample data**. That fills in 4 weeks of weigh-ins and 7 weeks of workouts. When you're ready to start for real, tap **Erase all data**.
+
+## Build an Android APK with GitHub (no Android Studio needed)
+
+The repo includes a GitHub Actions workflow (`.github/workflows/android.yml`). Each time you push to `main`, GitHub's servers wrap the app with [Capacitor](https://capacitorjs.com) and build an installable APK.
+
+1. **Make sure these are in your repo** alongside the web files: the `.github` folder, `android-assets`, `capacitor.config.json`, `package.json` and `.gitignore`.
+   - Folders whose names start with a dot are hidden on Mac and Windows, so `.github` is easy to miss when you drag files in. If it didn't upload, open your repo's **Actions** tab, click **set up a workflow yourself**, paste in the contents of `.github/workflows/android.yml` from the zip, and click **Commit changes**.
+2. **Open the Actions tab.** A run called **Build Android APK** starts by itself, or click it and press **Run workflow**. It takes about 5–8 minutes. A green check means it worked.
+3. **Download the APK.** Click the finished run, scroll to **Artifacts** and download **fuel-lift-apk**. It arrives as a zip; inside is `app-debug.apk`. You need to be signed in to GitHub to download it.
+4. **Install it on your Android phone.** Get the APK onto the phone (download it there directly, or use Google Drive, email or a USB cable), then tap it. Android asks you to allow installs from that app (Chrome, Files or Drive); allow it. If Play Protect warns that the app is unrecognized, tap **More details → Install anyway**. That's normal for apps you build yourself.
+
+**Updates:** push your changes, wait for the new run, and install the new APK over the old one. Your data stays, because every build is signed with the same key from `android-assets/debug.keystore`.
+
+**About that key:** it's a test key, and because your repo is public, anyone can see it. That's fine for an app only you sideload. Before publishing on Google Play, you'd make a private release key and build an AAB instead.
+
+**Inside the Android app:** your data is stored in the app itself, separately from the website version. **Export backup** shows the backup as text to copy, and you can paste a backup there to restore it. Demo links open in your phone's browser.
 
 ## What's in it
 

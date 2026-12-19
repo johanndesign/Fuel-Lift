@@ -534,6 +534,14 @@
         '<div class="grid4" id="amt-macros" style="gap:8px">' + sheetMacros(k, p, c, f) + '</div>' +
         '<div class="grid4">' + MEALS.map(m => '<button class="pill ' + (sh.meal === m ? 'on' : '') + '" data-act="sheetMeal" data-v="' + m + '">' + m + '</button>').join('') + '</div>' +
         '<button class="btn block" data-act="addConfirm">Add to ' + sh.meal + '</button>';
+    } else if (sh.type === 'backup') {
+      h = '<div class="grab"></div><div class="between"><div class="b" style="font-size:20px">Backup</div><button class="icon-btn" data-act="closeSheet" aria-label="Close">' + IC.x + '</button></div>' +
+        '<div class="small muted">Copy this text and keep it somewhere safe, such as a note or an email to yourself.</div>' +
+        '<textarea id="backup-text" class="input" readonly style="height:140px;padding:10px;font-size:12px;font-family:monospace">' + esc(JSON.stringify(S)) + '</textarea>' +
+        '<button class="btn sm" data-act="copyBackup">Copy backup</button>' +
+        '<div class="sep"></div><div class="small muted">To restore, paste a backup here:</div>' +
+        '<textarea id="restore-text" class="input" style="height:90px;padding:10px;font-size:12px;font-family:monospace" placeholder="Paste backup text"></textarea>' +
+        '<button class="btn sm ghost" data-act="pasteImport">Restore from pasted text</button>';
     } else if (sh.type === 'demo') {
       const x = EX[sh.id], a = S.active, e = a && a.ex.find(z => z.id === x.id), w = e ? e.w : curW(x.id);
       const url = x.video || 'https://www.youtube.com/results?search_query=' + encodeURIComponent(x.name + ' proper form tutorial');
@@ -581,6 +589,17 @@
       if (U.addMeal) { U.addMeal = null; go('today'); } else render();
     },
     closeSheet: () => { U.sheet = null; renderSheet(); },
+    copyBackup: () => {
+      const ta = document.getElementById('backup-text'), txt = ta ? ta.value : '';
+      const ok = () => toast('Backup copied. Paste it into a note or email to yourself.');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => { ta.select(); document.execCommand('copy'); ok(); });
+      else { ta.select(); document.execCommand('copy'); ok(); }
+    },
+    pasteImport: () => {
+      const ta = document.getElementById('restore-text');
+      try { const s2 = JSON.parse(ta.value); if (!s2 || s2.v !== 1 || typeof s2.weights !== 'object') throw new Error('bad'); if (!confirm('Replace all current data with this backup?')) return; S = Object.assign(fresh(), s2); save(); U.sheet = null; toast('Backup imported'); render(); }
+      catch (e) { toast('That text is not a Fuel & Lift backup'); }
+    },
     // meals builder
     bAdd: () => { U.builder.items.push({ foodId: 'broccoli', g: 100 }); render(); },
     bRm: d => { U.builder.items.splice(+d.i, 1); render(); },
@@ -612,6 +631,7 @@
     kcal: d => { S.goal.kcal = Math.max(1200, Math.min(6000, S.goal.kcal + +d.d)); save(); render(); },
     weeks: d => { S.goal.weeks = +d.v; save(); render(); },
     exportData: () => {
+      if (window.Capacitor) { U.sheet = { type: 'backup' }; renderSheet(); return; } // downloads don't work inside the Android app
       const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = 'fuel-lift-backup-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -722,6 +742,8 @@
   }
   window.addEventListener('hashchange', render);
   document.addEventListener('click', e => {
+    const ext = e.target.closest('a[target="_blank"]');
+    if (ext && window.Capacitor) { e.preventDefault(); location.href = ext.href; return; } // Android app: opens the system browser
     const el = e.target.closest('[data-act]'); if (!el) return;
     const fn = A[el.dataset.act]; if (!fn) return;
     e.preventDefault(); fn(el.dataset, el);
@@ -744,7 +766,8 @@
   }, 1000);
 
   render();
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const IN_APP = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !IN_APP) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
   }
 })();
